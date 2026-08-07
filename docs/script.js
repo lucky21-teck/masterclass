@@ -1,25 +1,85 @@
-const hour=document.getElementById("hour");
-const minute=document.getElementById("minute");
-const second=document.getElementById("second");
+const API = "https://profile-backend-uavf.onrender.com";
 
-function setClock(){
+async function loadProjects() {
+  const container = document.getElementById("project-list");
 
-const now=new Date();
+  try {
+    const response = await fetch(`${API}/api/projects`);
 
-const sec=now.getSeconds();
-const min=now.getMinutes();
-const hr=now.getHours();
+    const projects = await response.json();
 
-const secDeg=sec*6;
-const minDeg=min*6+sec*0.1;
-const hrDeg=(hr%12)*30+min*0.5;
+    container.innerHTML = "";
 
-second.style.transform=`translateX(-50%) rotate(${secDeg}deg)`;
-minute.style.transform=`translateX(-50%) rotate(${minDeg}deg)`;
-hour.style.transform=`translateX(-50%) rotate(${hrDeg}deg)`;
+    projects.forEach((project) => {
+      container.innerHTML += `
 
+            <div class="card">
+
+                <h3>${project.title}</h3>
+
+                <p>${project.description}</p>
+
+                <br>
+
+                <strong>Tech Stack</strong>
+
+                <p>${project.tech_stack.join(", ")}</p>
+
+                <br>
+
+                <a href="${project.live_url}" target="_blank">
+                    View Project
+                </a>
+
+            </div>
+
+            `;
+    });
+  } catch {
+    container.innerHTML = "Unable to load projects.";
+  }
 }
 
-setClock();
+loadProjects();
 
-setInterval(setClock,1000);
+const form = document.getElementById("contactForm");
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+
+  const status = document.getElementById("status");
+
+  status.innerHTML = "Sending...";
+
+  const data = {
+    name: document.getElementById("name").value,
+
+    email: document.getElementById("email").value,
+
+    message: document.getElementById("message").value,
+  };
+
+  try {
+    const response = await fetch(`${API}/api/contact`, {
+      method: "POST",
+
+      headers: {
+        "Content-Type": "application/json",
+      },
+
+      body: JSON.stringify(data),
+    });
+
+    const result = await response.json();
+
+    if (response.ok) {
+      status.innerHTML = result.message;
+
+      form.reset();
+    } else {
+      status.innerHTML = result.detail;
+    }
+  } catch {
+    status.innerHTML = "Unable to connect to server.";
+  }
+});
